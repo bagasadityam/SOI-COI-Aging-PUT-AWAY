@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOI_COI Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+    padding: 30px;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+/* HEADER */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 3px solid #e0e6ed;
+}
+
+.logo {
+    background: linear-gradient(135deg, #0077ff, #056bdf);
+    color: white;
+    padding: 20px 30px;
+    border-radius: 16px;
+    font-size: 24px;
+    font-weight: 700;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+}
+
+.title {
+    font-size: 50px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #009dff, #009dffe2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.user {
+    display: flex;
+    align-items: center;
+    background: rgba(102, 126, 234, 0.1);
+    padding: 15px 25px;
+    border-radius: 50px;
+    border: 2px solid rgba(102, 126, 234, 0.3);
+}
+
+.user-icon {
+    font-size: 36px;
+    margin-right: 15px;
+    filter: drop-shadow(0 2px 4px rgba(68, 9, 68, 0.151));
+}
+
+.user-info {
+    font-weight: 600;
+    color: #4a5568;
+}
+
+/* GRID */
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.card {
+    background: rgba(233, 229, 229, 0.701);
+    backdrop-filter: blur(15px);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    border: 1px solid rgba(255,255,255,0.3);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #00aaff, #764ba2, #f093fb);
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 25px 50px rgb(0, 174, 255);
+}
+
+/* AGING CHART */
+.aging-title {
+    text-align: center;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 30px;
+    color: #2d3748;
+}
+
+.aging-category {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+    color: #4a5568;
+}
+
+.bar-container {
+    display: flex;
+    height: 50px;
+    margin: 15px 0 25px 0;
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+    background: rgba(0,0,0,0.03);
+}
+
+.seg {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: width 0.5s ease;
+}
+
+.green { 
+    background: linear-gradient(135deg, #48bb78, #38a169);
+    box-shadow: 0 4px 15px rgba(15, 222, 101, 0.769);
+}
+.yellow { 
+    background: linear-gradient(135deg, #ed8936, #dd6b20);
+    box-shadow: 0 4px 15px rgba(237, 136, 54, 0.578);
+}
+.red { 
+    background: linear-gradient(135deg, #f56565, #e53e3e);
+    box-shadow: 0 4px 15px rgba(125, 11, 11, 0.4);
+}
+
+.label {
+    background: rgba(255,255,255,0.95);
+    color: #2d3748;
+    padding: 4px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    white-space: nowrap;
+}
+
+/* AXIS */
+.axis {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #718096;
+    margin-top: 15px;
+    font-weight: 500;
+}
+
+.legend {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    color: #4a5568;
+}
+
+.legend-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    margin-right: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+/* CHARTS */
+.chart-container {
+    height: 300px;
+    position: relative;
+}
+
+.pie-wrapper {
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+}
+
+/* TABLE */
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 20px;
+}
+
+th {
+    background: linear-gradient(135deg, #0084ffe8, #0084ffd0);
+    color: white;
+    padding: 10px 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+}
+
+td {
+    padding: 16px 12px;
+    font-weight: 600;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.green-bg { 
+    background: linear-gradient(135deg, #48bb78, #38a169);
+    color: white;
+    box-shadow: inset 0 2px 8px rgba(72, 187, 120, 0.3);
+}
+.yellow-bg { 
+    background: linear-gradient(135deg, #fb882a, #f76300);
+    color: white;
+    box-shadow: inset 0 2px 8px rgba(237, 137, 54, 0.3);
+}
+.red-bg { 
+    background: linear-gradient(135deg, #c82121, #e32727);
+    color: white;
+    box-shadow: inset 0 2px 8px rgba(245, 101, 101, 0.3);
+}
+
+.footer {
+    text-align: center;
+    margin-top: 20px;
+    color: #718096;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 15px;
+    background: rgba(0,0,0,0.02);
+    border-radius: 12px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1200px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .title {
+        font-size: 36px;
+    }
+}
+
+@media (max-width: 768px) {
+    .container {
+        margin: 10px;
+        padding: 20px;
+    }
+    
+    .header {
+        flex-direction: column;
+        gap: 20px;
+        text-align: center;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+    <div class="logo">🏢 COMPANY LOGO</div>
+    <div class="title">SOI/COI Dashboard</div>
+    <div class="user">
+        <div class="user-icon">👤</div>
+        <div class="user-info">
+            John Doe<br>
+            <span style="font-size:14px; opacity:0.8;">ID: USER123</span>
+        </div>
+    </div>
+</div>
+
+<!-- TOP GRID -->
+<div class="grid">
+
+<!-- AGING CHART -->
+<div class="card">
+    <h2 class="aging-title">📊 COI/SOI Aging Put Away</h2>
+    
+    <div class="aging-row">
+        <div class="aging-category">SOI</div>
+    
+        <div class="bar-container">
+            <div class="seg green" style="width:30%">
+                <div class="label">80</div>
+            </div>
+            <div class="seg yellow" style="width:40%">
+                <div class="label">125</div>
+            </div>
+            <div class="seg red" style="width:30%">
+                <div class="label">101</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="aging-category">COI</div>
+    <div class="bar-container">
+        <div class="seg green" style="width:35%">
+            <div class="label">2</div>
+        </div>
+        <div class="seg yellow" style="width:65%">
+            <div class="label">4</div>
+        </div>
+    </div>
+
+    <div class="axis">
+        <span>0%</span><span>10%</span><span>20%</span><span>30%</span>
+        <span>40%</span><span>50%</span><span>60%</span>
+        <span>70%</span><span>80%</span><span>90%</span><span>100%</span>
+    </div>
+
+    <div class="legend">
+        <div class="legend-item">
+            <div class="legend-color" style="background: linear-gradient(135deg, #48bb78, #38a169);"></div>
+            > 3 Days
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: linear-gradient(135deg, #ed8936, #dd6b20);"></div>
+            1-2 Days
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: linear-gradient(135deg, #f56565, #e53e3e);"></div>
+            0-12 Hours
+        </div>
+    </div>
+</div>
+
+<!-- BAR CHART -->
+<div class="card">
+    <h2 class="aging-title">📈 Incoming Part COI/SOI</h2>
+    <div class="chart-container">
+        <canvas id="barChart"></canvas>
+    </div>
+</div>
+
+</div>
+
+<!-- BOTTOM GRID -->
+<div class="grid">
+
+<!-- PIE CHART -->
+<div class="card pie-wrapper">
+    <h3 class="aging-title">👁️ Auditor / Inventory Supplier</h3>
+    <div class="chart-container">
+        <canvas id="pieChart"></canvas>
+    </div>
+    <div class="legend" style="justify-content: center; gap: 30px;">
+        <div class="legend-item">
+            <div class="legend-color" style="background: #fbbf24;"></div>
+            Warehouse
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #f56565;"></div>
+            Audit Plan
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #48bb78;"></div>
+            Audit Completed
+        </div>
+    </div>
+</div>
+
+<!-- TABLE -->
+<div class="card">
+    <h3 class="aging-title">📋 Aging Stock COI/SOI</h3>
+    <div class="table-container">
+    <table>
+        <tr>
+            <th rowspan="2">Area</th>
+            <th colspan="3">Aging Stock COI/SOI</th>
+        </tr>
+        <tr>
+            <th>0-30 Days</th>
+            <th>31-60 Days</th>
+            <th>&gt;60 Days</th>
+        </tr>
+        <tr>
+            <td style="font-weight: 700; color: #2d3748;">SOI</td>
+            <td class="green-bg">450 | 453,345 | 32 | $455K | 7,455</td>
+            <td class="yellow-bg">430 | 403,345 | 20 | $355K | 34,515</td>
+            <td class="red-bg">130 | 53,345 | 15 | $255K | 4,515</td>
+        </tr>
+        <tr>
+            <td style="font-weight: 700; color: #2d3748;">COI</td>
+            <td class="green-bg">0 | 0 | 0 | $0</td>
+            <td class="yellow-bg">10 | 3,345 | $45K | 455</td>
+            <td class="red-bg">0 | 0 | 0 | $0</td>
+        </tr>
+    </table>
+    </div>
+    <div class="footer">
+        💡 Sum of: Part Number | QTY | Warehouse | Amount | SKID
+    </div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+const barCtx = document.getElementById('barChart').getContext('2d');
+new Chart(barCtx, {
+    type: 'bar',
+    data: {
+        labels: ['WK 0', 'WK 1', 'WK 2', 'WK 3'],
+        datasets: [
+            {
+                label: 'SOI',
+                data: [200, 560, 342, 400],
+                backgroundColor: 'rgba(72, 187, 120, 0.8)',
+                borderColor: '#38a169',
+                borderWidth: 2,
+                borderRadius: 8
+            },
+            {
+                label: 'COI',
+                data: [8, 0, 0, 0],
+                backgroundColor: 'rgba(237, 137, 54, 0.8)',
+                borderColor: '#dd6b20',
+                borderWidth: 2,
+                borderRadius: 8
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                labels: {
+                    color: '#2d3748',
+                    font: { size: 14, weight: '600' }
+                }
+            },
+            datalabels: {
+                anchor: 'end',
+                align: 'top',
+                color: '#000',
+                font: {
+                    weight: 'bold',
+                    size: 12
+                },
+                formatter: (value) => value
+            }
+        },
+        scales: {
+            x: {
+                ticks: { color: '#4a5568' }
+            },
+            y: {
+                ticks: { color: '#4a5568' }
+            }
+        }
+    },
+    plugins: [ChartDataLabels]
+});
+
+const pieCtx = document.getElementById('pieChart').getContext('2d');
+new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Warehouse', 'Audit Plan', 'Completed'],
+        datasets: [{
+            data: [32, 1, 6],
+            backgroundColor: [
+                '#fbbf24',
+                '#f56565', 
+                '#48bb78'
+            ],
+            borderWidth: 0,
+            hoverOffset: 10
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: { display: false },
+            datalabels: {
+                color: '48bb78',
+                font: {
+                    weight: 'bold',
+                    size: 18
+                },
+                formatter: (value) => value
+            }
+        },
+        cutout: '60%'
+    },
+    plugins: [ChartDataLabels]
+});
+</script>
+<div style="position: fixed; bottom: 10px; right: 10px; text-align: right; color: #00000034; font-size: 15px;">
+    <i>BADIMUK&copy;</i>
+    <div style="font-size: 10px;">
+        <i>Bagas Aditya Mukti</i>
+    </div>
+</div>
+</body>
+</html>
